@@ -246,8 +246,9 @@ export default class Player extends EventEmitter {
         this.nodelinkReady = true;
         this.emit("nodeReady");
       });
-      this.nodelink.init("648200414054842368");
+      this.nodelink.init("648200414054842368"); // a valid discord bot id, just for the moonlink semantics
     }
+    this.upstreamAborted = false;
 
     this.resolver = new TrackResolver(this.nodelink, () => this.getNode());
   }
@@ -299,8 +300,29 @@ export default class Player extends EventEmitter {
   resume() {
     if (!this.player || !this.queue.getCurrent()) return ":negative_squared_cross_mark: There's nothing playing at the moment!";
     if (!this.paused) return ":negative_squared_cross_mark: Not paused. To pause, use the `pause` command!";
-    this.player.resume();
-    this.emit("playback", true);
+    if (this.upstreamAborted) {
+      (async () => {
+        // restart from the current playback position
+        const resumePositionMs = Math.max((this.player?.mseconds || 0) * 1000, 0);
+        const node = await this.getNode();
+        const load = await node.loadDirectStream({
+          encoded: this.queue.current.encoded
+        }, 100, resumePositionMs);
+
+        this.connection.media.playStream(
+          load.stream,
+          {
+            seekPosition: resumePositionMs,
+            rawPcm: true, // interpreted by revoice as: [`-f s16le`, `-ar 48000`, `-ac 2`]
+          },
+        );
+        this.emit("playback", true);
+      })();
+    } else {
+      this.player.resume();
+      this.emit("playback", true);
+    }
+    this.upstreamAborted = false;
   }
   skip() {
     if (!this.player || !this.queue.getCurrent()) return ":negative_squared_cross_mark: There's nothing playing at the moment!";
@@ -587,6 +609,8 @@ export default class Player extends EventEmitter {
     }
     this.preparePlay();
 
+    this.upstreamAborted = false;
+
     var streamUrl = null;
     var directStream = null;
     if (songData.type == "external" || songData.type == "radio") {
@@ -636,6 +660,23 @@ export default class Player extends EventEmitter {
     }
     this.announceSong(songData);
     this.emit("startplay", songData);
+  }
+  handlePlaybackError(d) {
+    console.log("Media error: ", d);
+    if (this.paused) {
+      // upstream most likely aborted
+      console.log("flagging upstream abort");
+      this.upstreamAborted = true;
+      return;
+    }
+    const id = Utils.uid();
+    console.log(Date.now(), "Playback error; id: " + id, d);
+    this.messageChannel.sendEmbed("An error occured during playback. The current song will be skipped.\nIf this happens frequently, please contact ShadowLp174#0667 (<@01G9MCW5KZFKT2CRAD3G3B9JN5>)!\n\nError id: `#" + id + "`", {
+      colour: "red",
+    });
+
+    this.player.stop();
+    this.emit("update", "queue");
   }
   leave() {
     if (!this.connection || !Revoice || !Revoice.State) {
@@ -692,6 +733,7 @@ export default class Player extends EventEmitter {
       let p = new MediaPlayer(true);
       this.player = p;
       this.connection.play(p);
+      this.player.on("error", this.handlePlaybackError.bind(this));
     }
   }
   /**
