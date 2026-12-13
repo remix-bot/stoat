@@ -1,4 +1,5 @@
 import { CommandBuilder } from "../src/CommandHandler.mjs";
+import { dynamicDefaultProvider } from "../index.mjs";
 
 export const command = new CommandBuilder()
   .setName("playnext")
@@ -10,10 +11,11 @@ export const command = new CommandBuilder()
       .setRequired(true)
   ).addChoiceOption(o =>
     o.setName("provider")
-      .setDescription("The search result provider (YouTube, YouTube Music or SoundCloud). Default: SoundCloud", "options.search.provider") // same as search provider flag
+      .setDescription("The search result provider (YouTube, YouTube Music or SoundCloud).", "options.search.provider") // same as search provider flag
       .addFlagAliases("p", "u", "use")
       .addChoices("ytm", "yt", "scld")
-      .setDefault("ytm")
+      .setDynamicDefault(dynamicDefaultProvider)
+    //.setDefault("ytm")
     , true).addAlias("pn");
 export const run = async function(message, data) {
   const p = await this.getPlayer(message);

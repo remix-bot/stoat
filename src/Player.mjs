@@ -11,6 +11,7 @@ import axios from "axios";
 import { PassThrough } from "stream";
 import { Channel } from "./MessageHandler.mjs";
 import { TrackResolver } from "./audio/TrackResolver.mjs";
+import { dynamicDefaultProvider } from "../index.mjs";
 
 /**
  * @typedef {Object} Video
@@ -773,7 +774,15 @@ export default class Player extends EventEmitter {
       }).catch(rej);
     });
   }
-  fetchResults(query, id, provider = "yt") { // TODO: implement pagination of further results
+  /**
+   *
+   * @param {string} query
+   * @param {string} id
+   * @param {string} provider
+   * @returns
+   */
+  fetchResults(query, id, provider) { // TODO: implement pagination of further results
+    provider ||= dynamicDefaultProvider();
     const providerNames = {
       yt: "YouTube",
       ytm: "YouTube Music",
@@ -814,6 +823,7 @@ export default class Player extends EventEmitter {
     let prep = this.preparePlay();
     if (!!prep) return prep;
 
+    provider ||= dynamicDefaultProvider();
     const events = new EventEmitter();
     this.workerJob("generalQuery", { query: query, spotify: this.spotifyConfig, provider: provider }, (msg) => {
       events.emit("message", msg);

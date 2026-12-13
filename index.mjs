@@ -98,6 +98,8 @@ export class Remix {
     this.nodelink.init("648200414054842369").then(() => {
       console.log("NodeLink initialised");
     });
+    /** @type {string} */
+    this.currentProvider = this.config.defaultProvider || "ytm";
 
     if (this.config.tuna) {
       this.tuna = new Tuna({ key: this.config.tuna.key });
@@ -216,6 +218,10 @@ export class Remix {
 }
 
 const remix = new Remix();
+
+export const dynamicDefaultProvider = () => {
+  return remix.currentProvider;
+}
 
 // God, please forgive us, this is just to keep the bot online at all cost
 process.on("unhandledRejection", (reason, p) => {

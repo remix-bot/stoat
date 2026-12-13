@@ -27,6 +27,7 @@
     }
   },
   "prefix": "your desired prefix (such as %)",
+  "defaultProvider": "ytm",
   "presenceInterval": null,
   "presenceContents": [],
   "comment-radio": {

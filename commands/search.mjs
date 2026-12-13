@@ -1,5 +1,6 @@
 import { CommandBuilder } from "../src/CommandHandler.mjs";
 import { MessageHandler } from "../src/MessageHandler.mjs";
+import { dynamicDefaultProvider } from "../index.mjs";
 
 function awaitMessage(msg, count, player) {
   /** @type {MessageHandler} */
@@ -25,9 +26,10 @@ export const command = new CommandBuilder()
   .addExamples("$prefixsearch never gonna give you up", "$prefixsearch -provider yt 'never gonna give you up'")
   .addChoiceOption(o =>
     o.setName("provider")
-      .setDescription("The search result provider (YouTube, YouTube Music or SoundCloud). Default: SoundCloud", "options.search.provider")
+      .setDescription("The search result provider (YouTube, YouTube Music or SoundCloud).", "options.search.provider")
       .addChoices("yt", "ytm", "scld")
-      .setDefault("ytm")
+      .setDynamicDefault(dynamicDefaultProvider)
+      //.setDefault("ytm")
       .addFlagAliases("p", "u", "use"), true)
   .addTextOption(o =>
     o.setName("query")
